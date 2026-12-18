@@ -5,11 +5,13 @@ import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
-import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class MainActivity : Activity() {
     private lateinit var count: TextView
@@ -44,36 +46,29 @@ class MainActivity : Activity() {
             text = "2 — بدء المساعدة وفتح تيك توك"
             setOnClickListener {
                 RepostAccessibilityService.enabled = true
-                status.text = "المساعدة مفعّلة. انتقل إلى صفحة إعادات النشر وافتح قائمة المقطع."
+                status.text = "المساعدة مفعّلة. افتح قائمة إعادة النشر للمقطع؛ راقب كل خطوة."
                 val launch = packageManager.getLaunchIntentForPackage("com.zhiliaoapp.musically")
                     ?: packageManager.getLaunchIntentForPackage("com.ss.android.ugc.trill")
                 if (launch != null) startActivity(launch)
             }
         }, LinearLayout.LayoutParams(-1, -2))
         root.addView(Button(this).apply {
-            text = "إيقاف مؤقت"
-            setOnClickListener { RepostAccessibilityService.enabled = false; status.text = "متوقف مؤقتاً." }
-        }, LinearLayout.LayoutParams(-1, -2))
-        root.addView(Button(this).apply {
-            text = "تصفير عدّاد اليوم"
-            setOnClickListener {
-                prefs.edit().putString("day", today()).putInt("count", 0).apply()
-                refresh(); status.text = "تم تصفير عدّاد اليوم."
-            }
+            text = "إيقاف مؤقت / إيقاف"
+            setOnClickListener { RepostAccessibilityService.enabled = false; status.text = "المساعدة متوقفة." }
         }, LinearLayout.LayoutParams(-1, -2))
         root.addView(TextView(this).apply {
-            text = "ملاحظة: العداد يسجل تأكيد الإزالة فقط عند ظهور رسالة التأكيد المطابقة. التطبيق لا يتصفح قائمة إعادات النشر تلقائياً؛ انتقل للمقطع التالي بنفسك. 1000 حد يومي، وليس ضماناً من تيك توك."
+            text = "العداد يسجل ضغط تأكيد الإزالة فقط، وليس تحققاً مستقلاً من خادم تيك توك. لا ينتقل التطبيق تلقائياً للمقطع التالي؛ انتقل يدوياً. 1000 حد يومي وليس ضماناً من تيك توك."
             textSize = 13f; setPadding(0, pad, 0, 0)
         })
         setContentView(root)
     }
 
     override fun onResume() { super.onResume(); refresh() }
-    private fun today() = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+    private fun today() = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
     private fun refresh() {
         if (prefs.getString("day", "") != today()) prefs.edit().putString("day", today()).putInt("count", 0).apply()
-        val n = prefs.getInt("count", 0)
-        count.text = "$n / $DAILY_LIMIT\nإزالة اليوم"
+        val n = prefs.getInt("count", 0).coerceIn(0, DAILY_LIMIT)
+        count.text = "$n / $DAILY_LIMIT\nإزالة مؤكدة اليوم"
         progress.progress = n
         if (n >= DAILY_LIMIT) { RepostAccessibilityService.enabled = false; status.text = "وصلت إلى الحد اليومي." }
     }
