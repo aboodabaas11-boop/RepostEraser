@@ -1,19 +1,20 @@
-
 name: Build Repost Eraser APK
 
-on:
+"on":
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches:
+      - main
 
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
 
       - name: Extract project
-        run: unzip RepostEraser-Android-Source.zip
+        run: unzip -o RepostEraser-Android-Source.zip
 
       - uses: actions/setup-java@v4
         with:
@@ -21,18 +22,16 @@ jobs:
           java-version: '17'
 
       - uses: gradle/actions/setup-gradle@v4
+
+      - uses: android-actions/setup-android@v3
         with:
-          gradle-version: '8.9'
-
-       - uses: android-actions/setup-android@v4
-
-      - name: Install Android SDK
-        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+          packages: platform-tools platforms;android-35
 
       - name: Build APK
-        run: gradle -p RepostEraser assembleDebug
+        working-directory: RepostEraser
+        run: gradle assembleDebug
 
       - uses: actions/upload-artifact@v4
         with:
           name: RepostEraser-APK
-          path: RepostEraser/app/build/outputs/apk/debug/app-debug.apk
+          path: RepostEraser/app/build/outputs/apk/debug/*.apk
