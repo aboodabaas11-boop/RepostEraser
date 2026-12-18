@@ -9,9 +9,8 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Safety-first helper. It only acts on exact, visible TikTok labels.
- * It counts a removal only after the explicit confirmation control is clicked.
- * It does not scroll or guess the next repost item.
+ * Safety-first helper: interacts only with exact visible labels.
+ * It never scrolls or guesses the next repost item.
  */
 class RepostAccessibilityService : AccessibilityService() {
     companion object { @Volatile var enabled: Boolean = false }
@@ -26,22 +25,23 @@ class RepostAccessibilityService : AccessibilityService() {
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED &&
             event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         resetDayIfNeeded()
-        if (prefs.getInt("count", 0) >= 1000) { enabled = false; return }
+        val current = prefs.getInt("count", 0).coerceIn(0, 1000)
+        if (current >= 1000) { enabled = false; return }
         val now = System.currentTimeMillis()
-        if (now - lastActionAt < 1400) return
+        if (now - lastActionAt < 1500) return
         val root = rootInActiveWindow ?: return
 
-        val confirmationLabels = listOf("Remove", "Remove repost", "Confirm", "إزالة", "إزالة إعادة النشر", "تأكيد")
+        val confirmationLabels = listOf("Remove", "Confirm", "إزالة", "تأكيد")
         val removeLabels = listOf("Remove repost", "Remove repost?", "إزالة إعادة النشر", "إزالة إعادة النشر؟", "إلغاء إعادة النشر")
 
-        val confirmation = findExact(root, confirmationLabels)
-        if (awaitingConfirmation && confirmation != null) {
-            if (clickNodeOrParent(confirmation)) {
+        if (awaitingConfirmation) {
+            val confirmation = findExact(root, confirmationLabels)
+            if (confirmation != null && clickNodeOrParent(confirmation)) {
                 val next = (prefs.getInt("count", 0) + 1).coerceAtMost(1000)
                 prefs.edit().putInt("count", next).apply()
                 awaitingConfirmation = false
                 lastActionAt = now
-                Toast.makeText(this, "تم تأكيد الإزالة: $next / 1000", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "ضغط تأكيد الإزالة: $next / 1000", Toast.LENGTH_SHORT).show()
                 if (next >= 1000) enabled = false
             }
             return
@@ -51,7 +51,7 @@ class RepostAccessibilityService : AccessibilityService() {
         if (clickNodeOrParent(remove)) {
             awaitingConfirmation = true
             lastActionAt = now
-            Toast.makeText(this, "تم اختيار إزالة إعادة النشر. انتظر التأكيد الظاهر.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "تم اختيار إزالة إعادة النشر؛ بانتظار التأكيد.", Toast.LENGTH_SHORT).show()
         }
     }
 
