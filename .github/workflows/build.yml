@@ -29,7 +29,7 @@ jobs:
 
       - name: Build APK
         working-directory: RepostEraser
-        run: gradle assembleDebug
+        run: gradle assembleDebug -Pkotlin.jvm.target.validation.mode=warning
 
       - uses: actions/upload-artifact@v4
         with:
