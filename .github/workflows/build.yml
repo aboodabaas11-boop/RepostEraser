@@ -13,9 +13,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Extract project
-        run: unzip -o RepostEraser-Android-Source.zip
-
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -28,7 +25,6 @@ jobs:
           packages: platform-tools platforms;android-35
 
       - name: Build APK
-        working-directory: RepostEraser
         run: gradle assembleDebug -Pkotlin.jvm.target.validation.mode=warning
 
       - uses: actions/upload-artifact@v4
